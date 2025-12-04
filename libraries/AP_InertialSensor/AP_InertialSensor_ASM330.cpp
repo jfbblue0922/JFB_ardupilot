@@ -1,5 +1,16 @@
 /*
- *  This program is free software
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 /*
  *  driver for ASM330 IMUs
@@ -18,8 +29,8 @@
 
 extern const AP_HAL::HAL& hal;
 
-#define GYRO_SCALE      (G_SCALE_2000DPS)
-#define ACCEL_SCALE     (A_SCALE_16G)
+#define GYRO_SAMPLE_RATE    3333    // 3333Hz
+#define ACCEL_SAMPLE_RATE   3333    // 3333Hz
 
 AP_InertialSensor_ASM330::AP_InertialSensor_ASM330(AP_InertialSensor &imu,
                                                    AP_HAL::OwnPtr<AP_HAL::Device> device,
@@ -79,11 +90,8 @@ bool AP_InertialSensor_ASM330::hardware_init()
         if (chip_reset()) {
             common_init();
             fifo_init();
-            gyro_init(GYRO_SCALE);
-            accel_init(ACCEL_SCALE);
-
-            set_gyro_scale(GYRO_SCALE);
-            set_accel_scale(ACCEL_SCALE);
+            gyro_init();
+            accel_init();
 
             hal.scheduler->delay(50);
 
@@ -114,8 +122,8 @@ bool AP_InertialSensor_ASM330::hardware_init()
  */
 void AP_InertialSensor_ASM330::start(void)
 {
-    if (!_imu.register_gyro(gyro_instance, 3333, dev->get_bus_id_devtype(DEVTYPE_INS_ASM330)) ||
-        !_imu.register_accel(accel_instance, 3333, dev->get_bus_id_devtype(DEVTYPE_INS_ASM330))) {
+    if (!_imu.register_gyro(gyro_instance, GYRO_SAMPLE_RATE, dev->get_bus_id_devtype(DEVTYPE_INS_ASM330)) ||
+        !_imu.register_accel(accel_instance, ACCEL_SAMPLE_RATE, dev->get_bus_id_devtype(DEVTYPE_INS_ASM330))) {
         return;
     }
 
@@ -227,7 +235,7 @@ void AP_InertialSensor_ASM330::fifo_init()
                                           ASM330_REG_FIFO_CTRL4_FIFO_MODE_CONT, true);
 }
 
-void AP_InertialSensor_ASM330::gyro_init(enum gyro_scale scale)
+void AP_InertialSensor_ASM330::gyro_init()
 {
     // CTRL7_G(16h) : 00h
     //      HP_EN_G        = 0b (HPF disabled)
@@ -237,35 +245,14 @@ void AP_InertialSensor_ASM330::gyro_init(enum gyro_scale scale)
                                        ASM330_REG_CTRL7_G_HPM_G_16mHz |
                                        ASM330_REG_CTRL7_G_USR_OFF_ON_OUT_BYPASS, true);
 
-    // CTRL2_G(11h) : 1001XXX0b
-    //      ODR  = 1001b (3333Hz (high performance))
-    uint8_t fs_g;
-    switch (scale) {
-    case G_SCALE_125DPS:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_125PS;
-        break;
-    case G_SCALE_250DPS:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_250DPS;
-        break;
-    case G_SCALE_500DPS:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_500DPS;
-        break;
-    case G_SCALE_1000DPS:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_1000DPS;
-        break;
-    case G_SCALE_2000DPS:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_2000DPS;
-        break;
-    default:
-        fs_g = ASM330_REG_CTRL2_G_FS_G_2000DPS;
-        break;
-    }
-
+    // CTRL2_G(11h) : 9Ch
+    //      ODR_XL  = 1001b (3333Hz (high performance))
+    //      FS      = 1100b (2000dps)
     register_write(ASM330_REG_CTRL2_G, ASM330_REG_CTRL2_G_ODR_G_3333Hz |
-                                       fs_g, true);
+                                       ASM330_REG_CTRL2_G_FS_G_2000DPS, true);
 }
 
-void AP_InertialSensor_ASM330::accel_init(enum accel_scale scale)
+void AP_InertialSensor_ASM330::accel_init()
 {
     // CTRL8_XL(17h) : 00h
     //      HPCF_XL           = 000b (ODR / 4)
@@ -293,30 +280,12 @@ void AP_InertialSensor_ASM330::accel_init(enum accel_scale scale)
                                         ASM330_REG_CTRL9_XL_DEN_XL_EN_EXT_DISABLE |
                                         ASM330_REG_CTRL9_XL_DEN_LH_ACTIVE_LOW, true);
 
-    // CTRL1_XL(10h) :  1001XX00b
-    //      ODR        = 1001b (3333Hz (high performance))
-    //      LPF2_XL_EN = 0b (LPF2 Disable)
-    uint8_t fs_xl;
-    switch (scale) {
-    case A_SCALE_2G:
-        fs_xl = ASM330_REG_CTRL1_XL_FS_XL_2G;
-        break;
-    case A_SCALE_4G:
-        fs_xl = ASM330_REG_CTRL1_XL_FS_XL_4G;
-        break;
-    case A_SCALE_8G:
-        fs_xl = ASM330_REG_CTRL1_XL_FS_XL_8G;
-        break;
-    case A_SCALE_16G:
-        fs_xl = ASM330_REG_CTRL1_XL_FS_XL_16G;
-        break;
-    default:
-        fs_xl = ASM330_REG_CTRL1_XL_FS_XL_16G;
-        break;
-    }
-
+    // CTRL1_XL(10h) :  94h
+    //      ODR_XL      = 1001b (3333Hz (high performance))
+    //      FS_XL       = 01b (16g)
+    //      LPF2_XL_EN  = 0b (LPF2 Disable)
     register_write(ASM330_REG_CTRL1_XL, ASM330_REG_CTRL1_XL_ODR_XL_3333Hz |
-                                        fs_xl |
+                                        ASM330_REG_CTRL1_XL_FS_XL_16G |
                                         ASM330_REG_CTRL1_XL_LPF2_XL_EN_DISABLE, true);
 }
 
@@ -330,67 +299,6 @@ uint16_t AP_InertialSensor_ASM330::get_count_fifo_unread_data()
     }
     // sample count is in bottom n bits
     return (tmp & 0x03FF);
-}
-
-void AP_InertialSensor_ASM330::set_gyro_scale(enum gyro_scale scale)
-{
-    float scale_val = 0.0f;
-
-    // scales values from datasheet in mdps/digit
-    switch (scale) {
-    case G_SCALE_125DPS:
-        scale_val = 4.375f;
-        break;
-    case G_SCALE_250DPS:
-        scale_val = 8.75f;
-        break;
-    case G_SCALE_500DPS:
-        scale_val = 17.5f;
-        break;
-    case G_SCALE_1000DPS:
-        scale_val = 35.0f;
-        break;
-    case G_SCALE_2000DPS:
-        scale_val = 70.0f;
-        break;
-    default:
-        scale_val = 70.0f;
-        break;
-    }
-
-    // convert mdps/digit to dps/digit
-    gyro_scale = scale_val / 1000.0f;
-
-    // convert dps/digit to (rad/s)/digit
-    gyro_scale *= DEG_TO_RAD;
-}
-
-void AP_InertialSensor_ASM330::set_accel_scale(enum accel_scale scale)
-{
-    float scale_val = 0.0f;
-
-    switch (scale) {
-    case A_SCALE_2G:
-        scale_val = 2.0f;
-        break;
-    case A_SCALE_4G:
-        scale_val = 4.0f;
-        break;
-    case A_SCALE_8G:
-        scale_val = 8.0f;
-        break;
-    case A_SCALE_16G:
-        scale_val = 16.0f;
-        break;
-    default:
-        scale_val = 16.0f;
-        break;
-    }
-
-    accel_scale = scale_val / 32768.0f;
-
-    /* convert to G/LSB to (m/s/s)/LSB */
-    accel_scale *= GRAVITY_MSS;
 }
 
 /**

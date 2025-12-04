@@ -32,21 +32,6 @@ private:
         int16_t z;
     };
 
-    enum gyro_scale {
-        G_SCALE_125DPS = 0,
-        G_SCALE_250DPS,
-        G_SCALE_500DPS,
-        G_SCALE_1000DPS,
-        G_SCALE_2000DPS,
-    };
-
-    enum accel_scale {
-        A_SCALE_2G = 0,
-        A_SCALE_4G,
-        A_SCALE_8G,
-        A_SCALE_16G
-    };
-
     bool init_sensor();
     bool hardware_init();
 
@@ -58,13 +43,10 @@ private:
 
     void common_init();
     void fifo_init();
-    void gyro_init(enum gyro_scale scale);
-    void accel_init(enum accel_scale scale);
+    void gyro_init();
+    void accel_init();
 
     uint16_t get_count_fifo_unread_data();
-
-    void set_gyro_scale(enum gyro_scale scale);
-    void set_accel_scale(enum accel_scale scale);
 
     void poll_data();
 
@@ -76,8 +58,12 @@ private:
     #endif
 
     AP_HAL::OwnPtr<AP_HAL::Device> dev;
-    float gyro_scale;
-    float accel_scale;
+
+    // Angular rate sensitivity @ 2000dps is 70.0 mdps/LSB from ASM330LHH DataSheet.
+    static constexpr float gyro_scale = (70.0f / 1000.0f) * DEG_TO_RAD;
+    // Linear acceleration sensitivity @ 16g is 0.488 mG/LSB from ASM330LHH DataSheet.
+    static constexpr float accel_scale = (0.488 / 1000.0f) * GRAVITY_MSS;
+
     enum Rotation rot;
 
     float temperature_degc;
