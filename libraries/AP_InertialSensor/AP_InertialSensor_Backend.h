@@ -146,7 +146,7 @@ public:
         DEVTYPE_INS_ICM45686 = 0x3B,
         DEVTYPE_INS_SCHA63T  = 0x3C,
         DEVTYPE_INS_IIM42653 = 0x3D,
-        DEVTYPE_INS_ASM330LHH = 0x40,
+        DEVTYPE_INS_ASM330   = 0x3E,
     };
 
 protected:
