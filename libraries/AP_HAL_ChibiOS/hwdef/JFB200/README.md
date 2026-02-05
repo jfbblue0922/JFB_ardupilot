@@ -5,8 +5,8 @@ The JFB-200 flight controller of [JAE](https://www.jae.com/Motion_Sensor_Control
 ## Features
 
  - STM32H755 microcontroller
- - Three IMUs: ICM45686, ASM330 and ICM42688 SPI IMU
- - Three BAROs: two BMP390 and one MS5611 SPI barometer
+ - Three IMUs: ICM45686, ASM330 and IIM42653 SPI IMU
+ - Three BAROs: two BMP390 SPI barometer
  - builtin I2C BMM350 and IST8310 magnetometer
  - microSD card slot
  - 6 UARTs plus USB, RCIN, SBUS_OUT
@@ -22,19 +22,15 @@ The JFB-200 flight controller of [JAE](https://www.jae.com/Motion_Sensor_Control
  - SERIAL0 -> USB
  - SERIAL1 -> UART7  (Telem1)
  - SERIAL2 -> UART5  (Telem2)
- - SERIAL3 -> USART2 (Telem3)
- - SERIAL4 -> USART1 (GPS)
- - SERIAL5 -> UART4  (GPS2, marked UART/I2CB)
+ - SERIAL3 -> USART3 (Telem3)
+ - SERIAL4 -> USART1 (GPS1)
+ - SERIAL5 -> USART2 (GPS2)
  - SERIAL6 -> UART8  (RCIN)
- - SERIAL7 -> USART6 (SBUS_OUT)
- - SERIAL8 -> USART3 (debug)
- - SERIAL9 -> USB    (Telem4)
+ - SERIAL7 -> USART6 (SBUSOUT)
+ - SERIAL8 -> USB
 
-The Telem1 and Telem2 ports have RTS/CTS pins, the other UARTs do not
+The Telem1, Telem2 and Telem3 ports have RTS/CTS pins, the other UARTs do not
 have RTS/CTS.
-
-The USART3 connector is labelled debug, but is available as a general
-purpose UART with ArduPilot.
 
 ## RC Input
  
