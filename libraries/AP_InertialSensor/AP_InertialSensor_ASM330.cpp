@@ -23,10 +23,10 @@
 #include "AP_InertialSensor_ASM330.h"
 #include "AP_InertialSensor_ASM330_registers.h"
 
+#include <stdio.h>
 #include <utility>
 
 #include <AP_HAL/GPIO.h>
-#include <GCS_MAVLink/GCS.h>
 
 extern const AP_HAL::HAL& hal;
 
@@ -395,10 +395,10 @@ bool AP_InertialSensor_ASM330::update()
  */
 bool AP_InertialSensor_ASM330::get_output_banner(char* banner, uint8_t banner_len)
 {
-    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "IMU%u: sampling %.1fkHz/%.1fkHz",
-                  gyro_instance,
-                  DATA_POLLING_RATE * 0.001,
-                  GYRO_SAMPLE_RATE * 0.001);
+    snprintf(banner, banner_len, "IMU%u: sampling %.1fkHz/%.1fkHz",
+        gyro_instance,
+        DATA_POLLING_RATE * 0.001,
+        GYRO_SAMPLE_RATE * 0.001);
     return true;
 }
 
